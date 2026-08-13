@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#050505">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rutina">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Rutina</title>
+<style>
+  :root {
+    --bg:#050505; --glass:rgba(255,255,255,0.06); --stroke:rgba(255,255,255,0.14);
+    --stroke-bright:rgba(255,255,255,0.32); --ink:#f5f5f5; --ink-dim:rgba(245,245,245,0.45);
+    --ink-faint:rgba(245,245,245,0.25); --ok:#fff;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+    background:
+      radial-gradient(1000px 600px at 20% -10%, rgba(255,255,255,0.10), transparent 60%),
+      radial-gradient(800px 500px at 90% 110%, rgba(255,255,255,0.06), transparent 55%),
+      var(--bg);
+    color:var(--ink); min-height:100%; display:flex; justify-content:center;
+    padding:calc(env(safe-area-inset-top) + 28px) 18px calc(env(safe-area-inset-bottom) + 40px);
+    letter-spacing:-0.01em;
+  }
+  .app { width:100%; max-width:440px; }
+  header { margin-bottom:24px; }
+  .date { font-size:12px; text-transform:uppercase; letter-spacing:0.22em; color:var(--ink-dim); font-weight:600; }
+  h1 { font-size:34px; font-weight:700; margin-top:6px; letter-spacing:-0.03em; }
+
+  .glass {
+    background:var(--glass); border:1px solid var(--stroke); border-radius:24px;
+    backdrop-filter:blur(30px) saturate(160%); -webkit-backdrop-filter:blur(30px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.18), 0 20px 50px rgba(0,0,0,0.5);
+    position:relative; overflow:hidden;
+  }
+  .glass::before { content:""; position:absolute; inset:0; background:linear-gradient(140deg, rgba(255,255,255,0.10), transparent 40%); pointer-events:none; }
+
+  .stats { display:flex; gap:10px; margin-bottom:18px; }
+  .stat { flex:1; padding:16px 10px; text-align:center; }
+  .stat .num { font-size:28px; font-weight:700; letter-spacing:-0.04em; line-height:1; }
+  .stat .lbl { font-size:10px; text-transform:uppercase; letter-spacing:0.14em; color:var(--ink-dim); margin-top:8px; font-weight:600; }
+
+  .progress-wrap { padding:20px; margin-bottom:18px; }
+  .progress-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; }
+  .progress-top .count { font-size:15px; font-weight:600; }
+  .status { font-size:11px; text-transform:uppercase; letter-spacing:0.14em; font-weight:700; padding:5px 12px; border-radius:100px; }
+  .status.ok { background:var(--ok); color:#000; }
+  .status.bad { background:transparent; color:var(--ink-dim); border:1px solid var(--stroke); }
+  .bar { height:8px; border-radius:100px; background:rgba(255,255,255,0.08); overflow:hidden; }
+  .bar-fill { height:100%; background:linear-gradient(90deg, rgba(255,255,255,0.6), #fff); border-radius:100px; transition:width .4s cubic-bezier(.22,1,.36,1); }
+  .rule { font-size:12px; color:var(--ink-faint); margin-top:12px; }
+
+  .tasks { padding:8px; }
+  .task { display:flex; align-items:center; gap:14px; padding:16px 14px; border-radius:16px; cursor:pointer; transition:background .2s; }
+  .task:active { background:rgba(255,255,255,0.06); }
+  .task + .task { border-top:1px solid rgba(255,255,255,0.05); }
+  .box { width:26px; height:26px; border-radius:9px; flex-shrink:0; border:1.5px solid var(--stroke-bright); display:flex; align-items:center; justify-content:center; transition:all .2s cubic-bezier(.22,1,.36,1); }
+  .task.done .box { background:#fff; border-color:#fff; }
+  .box svg { width:15px; height:15px; stroke:#000; stroke-width:3; fill:none; opacity:0; transform:scale(.5); transition:all .2s; }
+  .task.done .box svg { opacity:1; transform:scale(1); }
+  .task-label { font-size:16px; font-weight:500; flex:1; transition:all .2s; }
+  .task.done .task-label { color:var(--ink-dim); text-decoration:line-through; }
+  .del { color:var(--ink-faint); font-size:22px; padding:4px 10px; }
+  .del:active { color:var(--ink); }
+
+  .add-row { display:flex; gap:10px; margin-top:18px; }
+  .add-row input { flex:1; background:var(--glass); border:1px solid var(--stroke); border-radius:16px; padding:15px 18px; color:var(--ink); font-size:16px; backdrop-filter:blur(20px); font-family:inherit; }
+  .add-row input::placeholder { color:var(--ink-faint); }
+  .add-row input:focus { outline:none; border-color:var(--stroke-bright); }
+  .add-btn { background:#fff; color:#000; border:none; border-radius:16px; width:52px; font-size:24px; cursor:pointer; transition:transform .15s; }
+  .add-btn:active { transform:scale(0.92); }
+
+  .empty { text-align:center; color:var(--ink-faint); padding:36px 20px; font-size:14px; }
+
+  .actions { display:flex; gap:10px; margin-top:18px; }
+  .ghost { flex:1; background:var(--glass); border:1px solid var(--stroke); color:var(--ink-dim); border-radius:16px; padding:13px; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; backdrop-filter:blur(20px); }
+  .ghost:active { background:rgba(255,255,255,0.1); }
+  .ghost.on { color:#000; background:#fff; border-color:#fff; }
+
+  footer { text-align:center; margin-top:22px; font-size:11px; color:var(--ink-faint); }
+
+  /* Historial modal */
+  .sheet { position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(8px); display:none; align-items:flex-end; justify-content:center; z-index:50; }
+  .sheet.open { display:flex; }
+  .sheet-card { width:100%; max-width:440px; padding:24px 20px calc(env(safe-area-inset-bottom) + 24px); border-radius:28px 28px 0 0; max-height:70vh; overflow:auto; }
+  .sheet-card h2 { font-size:20px; margin-bottom:16px; font-weight:700; }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cell { aspect-ratio:1; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--ink-faint); background:rgba(255,255,255,0.04); }
+  .cell.ok { background:#fff; color:#000; font-weight:700; }
+  .cell.miss { background:rgba(255,255,255,0.04); color:var(--ink-faint); border:1px solid rgba(255,80,80,0.3); }
+  .close { width:100%; margin-top:18px; background:var(--glass); border:1px solid var(--stroke); color:var(--ink); border-radius:16px; padding:14px; font-size:15px; font-weight:600; font-family:inherit; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="date" id="date"></div>
+    <h1>Hoy</h1>
+  </header>
+
+  <div class="stats">
+    <div class="stat glass"><div class="num" id="streak">0</div><div class="lbl">Racha</div></div>
+    <div class="stat glass"><div class="num" id="best">0</div><div class="lbl">Récord</div></div>
+    <div class="stat glass"><div class="num" id="rate">0%</div><div class="lbl">Cumplido</div></div>
+  </div>
+
+  <div class="progress-wrap glass">
+    <div class="progress-top">
+      <span class="count" id="count">0 de 0</span>
+      <span class="status bad" id="status">Incompleto</span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="fill" style="width:0%"></div></div>
+    <div class="rule" id="rule"></div>
+  </div>
+
+  <div class="tasks glass" id="tasks"></div>
+
+  <div class="add-row">
+    <input id="newTask" placeholder="Agregar tarea…" maxlength="60">
+    <button class="add-btn" id="addBtn">+</button>
+  </div>
+
+  <div class="actions">
+    <button class="ghost" id="histBtn">Historial</button>
+    <button class="ghost" id="notifBtn">Recordatorio</button>
+  </div>
+
+  <footer id="foot">Se guarda solo en este dispositivo</footer>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="sheet-card glass">
+    <h2>Últimos 30 días</h2>
+    <div class="cal" id="cal"></div>
+    <button class="close" id="closeSheet">Cerrar</button>
+  </div>
+</div>
+
+<script>
+const DEFAULTS = ["Hacer 3 beats","Ir al gimnasio","Hacer un stream","Hacer una sesión","Cocinar"];
+const todayKey = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+
+let state;
+function load(){
+  try { state = JSON.parse(localStorage.getItem('routine')); } catch(e){ state=null; }
+  if(!state){ state = { streak:0, best:0, daysDone:0, daysTotal:0, day:null, history:{}, notify:false }; }
+  if(!state.history) state.history = {};
+
+  if(state.day && state.day.date !== todayKey()){
+    const prev = state.day;
+    const doneCount = prev.tasks.filter(t=>t.done).length;
+    const valid = prev.tasks.length>0 && doneCount >= Math.max(1, prev.tasks.length-1);
+    state.daysTotal++;
+    state.history[prev.date] = valid ? 'ok' : 'miss';
+    if(valid){ state.daysDone++; state.streak++; state.best=Math.max(state.best,state.streak); }
+    else { state.streak = 0; }
+    state.day = null;
+  }
+  if(!state.day){
+    state.day = { date: todayKey(), tasks: DEFAULTS.map(t=>({label:t,done:false})) };
+  }
+  save(); render();
+}
+function save(){ localStorage.setItem('routine', JSON.stringify(state)); }
+
+function render(){
+  const d = new Date();
+  document.getElementById('date').textContent = d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+  const tasks = state.day.tasks;
+  const done = tasks.filter(t=>t.done).length;
+  const total = tasks.length;
+  const need = Math.max(1,total-1);
+  const valid = total>0 && done>=need;
+
+  document.getElementById('streak').textContent = state.streak;
+  document.getElementById('best').textContent = state.best;
+  document.getElementById('rate').textContent = state.daysTotal ? Math.round(state.daysDone/state.daysTotal*100)+'%' : '0%';
+  document.getElementById('count').textContent = done+' de '+total;
+  document.getElementById('fill').style.width = total ? (done/total*100)+'%' : '0%';
+  const st = document.getElementById('status');
+  st.textContent = valid ? 'Válido' : 'Incompleto';
+  st.className = 'status ' + (valid?'ok':'bad');
+  document.getElementById('rule').textContent = total>0
+    ? 'Regla: podés saltarte máximo 1 tarea. Necesitás '+need+' de '+total+'.'
+    : 'Agregá tus tareas del día.';
+
+  const cont = document.getElementById('tasks');
+  cont.innerHTML='';
+  if(total===0){ cont.innerHTML='<div class="empty">Sin tareas todavía.</div>'; return; }
+  tasks.forEach((t,i)=>{
+    const el=document.createElement('div');
+    el.className='task'+(t.done?' done':'');
+    el.innerHTML=`<div class="box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <span class="task-label">${esc(t.label)}</span><span class="del" data-del="${i}">×</span>`;
+    el.addEventListener('click',e=>{ if(e.target.dataset.del!==undefined) return; t.done=!t.done; save(); render(); });
+    el.querySelector('.del').addEventListener('click',e=>{ e.stopPropagation(); tasks.splice(i,1); save(); render(); });
+    cont.appendChild(el);
+  });
+}
+function esc(s){ return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+document.getElementById('addBtn').addEventListener('click',addTask);
+document.getElementById('newTask').addEventListener('keydown',e=>{ if(e.key==='Enter') addTask(); });
+function addTask(){ const inp=document.getElementById('newTask'); const v=inp.value.trim(); if(!v) return; state.day.tasks.push({label:v,done:false}); inp.value=''; save(); render(); }
+
+// Historial
+document.getElementById('histBtn').addEventListener('click',()=>{
+  const cal=document.getElementById('cal'); cal.innerHTML='';
+  const days=[]; const now=new Date();
+  for(let i=29;i>=0;i--){ const dd=new Date(now); dd.setDate(now.getDate()-i);
+    const k=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0');
+    days.push({k,n:dd.getDate()}); }
+  days.forEach(d=>{ const c=document.createElement('div'); const s=state.history[d.k];
+    c.className='cell'+(s==='ok'?' ok':s==='miss'?' miss':''); c.textContent=d.n; cal.appendChild(c); });
+  document.getElementById('sheet').classList.add('open');
+});
+document.getElementById('closeSheet').addEventListener('click',()=>document.getElementById('sheet').classList.remove('open'));
+
+// Notificaciones / recordatorio diario
+const notifBtn=document.getElementById('notifBtn');
+function refreshNotifBtn(){ notifBtn.classList.toggle('on', state.notify && Notification.permission==='granted'); notifBtn.textContent = (state.notify && Notification.permission==='granted') ? 'Recordatorio ✓' : 'Recordatorio'; }
+notifBtn.addEventListener('click', async ()=>{
+  if(!('Notification' in window)){ alert('Este dispositivo no soporta notificaciones.'); return; }
+  if(Notification.permission!=='granted'){ const p=await Notification.requestPermission(); if(p!=='granted'){ alert('Activá los permisos de notificación para el recordatorio.'); return; } }
+  state.notify = !state.notify; save(); refreshNotifBtn(); if(state.notify) scheduleReminder();
+});
+function scheduleReminder(){
+  // recordatorio a las 21:00 mientras la app esté abierta/en segundo plano
+  const now=new Date(); const t=new Date(); t.setHours(21,0,0,0); if(t<=now) t.setDate(t.getDate()+1);
+  setTimeout(()=>{ if(state.notify && Notification.permission==='granted'){
+    const done=state.day.tasks.filter(x=>x.done).length, total=state.day.tasks.length;
+    new Notification('Rutina', { body:`Llevás ${done} de ${total} hoy. Racha: ${state.streak} días.`, icon:'icons/icon-192.png' });
+  } scheduleReminder(); }, t-now);
+}
+
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
+load();
+refreshNotifBtn();
+if(state.notify) scheduleReminder();
+</script>
+</body>
+</html>
